@@ -3,12 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TREND_FOREX · Estado de señal</title>
+<title>TREND_FOREX · Panel de estado</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <style>
   :root {
     --bg: #0B0E13;
     --panel: #12161D;
+    --panel-inner: #0E1218;
     --panel-border: #1E242E;
     --text: #E8EAED;
     --text-muted: #8B93A1;
@@ -21,23 +22,33 @@
     --bad: #FF6B6B;
   }
   * { box-sizing: border-box; }
-  body {
+  html, body {
     margin: 0;
+    padding: 0;
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    padding: 32px 24px 64px;
+    overflow-x: hidden;
+  }
+  body {
+    padding: 28px 20px 64px;
   }
   .mono { font-family: "SF Mono", "Cascadia Code", Consolas, monospace; }
 
   header {
     max-width: 920px;
-    margin: 0 auto 24px;
+    margin: 0 auto 20px;
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 10px;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
   }
   header h1 {
     font-size: 20px;
@@ -50,27 +61,87 @@
     font-size: 13px;
   }
 
-  .card {
-    max-width: 920px;
-    margin: 0 auto;
-    background: var(--panel);
-    border: 1px solid var(--panel-border);
-    border-radius: 10px;
-    padding: 24px;
+  .market-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(139, 147, 161, 0.14);
+    color: var(--text-muted);
+    border: 1px solid rgba(139, 147, 161, 0.3);
   }
 
-  .card-top {
+  .demo-banner {
+    max-width: 920px;
+    margin: 0 auto 16px;
+    background: rgba(232, 179, 57, 0.12);
+    border: 1px solid rgba(232, 179, 57, 0.4);
+    color: var(--warn);
+    border-radius: 10px;
+    padding: 12px 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 10px;
-    margin-bottom: 4px;
+    font-size: 13px;
   }
-  .card-title {
-    font-size: 17px;
+  .demo-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .demo-btn {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .demo-btn.active {
+    border-color: var(--warn);
+    color: var(--warn);
     font-weight: 600;
   }
+
+  .stack {
+    max-width: 920px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .card, .section-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 22px;
+  }
+
+  .card-top, .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .card-title, .section-title {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .section-sub {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin: 0 0 14px;
+  }
+
   .badge {
     display: inline-flex;
     align-items: center;
@@ -82,10 +153,20 @@
     color: var(--good);
     border: 1px solid rgba(61, 220, 132, 0.3);
   }
-  .badge.stale {
+  .badge.warn {
+    background: rgba(232, 179, 57, 0.12);
+    color: var(--warn);
+    border-color: rgba(232, 179, 57, 0.35);
+  }
+  .badge.stale, .badge.bad {
     background: rgba(255, 107, 107, 0.12);
     color: var(--bad);
     border-color: rgba(255, 107, 107, 0.3);
+  }
+  .badge.muted {
+    background: rgba(139, 147, 161, 0.14);
+    color: var(--text-muted);
+    border-color: rgba(139, 147, 161, 0.3);
   }
   .badge .dot {
     width: 7px; height: 7px; border-radius: 50%;
@@ -103,7 +184,7 @@
   .stats-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 22px;
+    gap: 18px;
     font-size: 13px;
     color: var(--text-muted);
     padding: 12px 0;
@@ -114,7 +195,7 @@
   .stats-row strong { color: var(--text); font-weight: 600; }
 
   .narrative {
-    background: #0E1218;
+    background: var(--panel-inner);
     border: 1px solid var(--panel-border);
     border-radius: 8px;
     padding: 14px 16px;
@@ -124,6 +205,211 @@
   .narrative b { color: var(--text); }
   .narrative .cerca { color: var(--warn); font-weight: 600; }
   .narrative .lejos { color: var(--text-muted); font-weight: 600; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .kpi-box {
+    background: var(--panel-inner);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .kpi-label {
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .kpi-value {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .kpi-note {
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-top: 5px;
+  }
+
+  .pos-card {
+    background: var(--panel-inner);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .pos-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .pos-dir {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .pos-pnl {
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .pos-meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .pos-meta-item {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+  .pos-meta-item span {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+  .pos-meta-item strong {
+    font-size: 13px;
+  }
+
+  .progress-wrap {
+    margin-top: 6px;
+  }
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .progress-bar {
+    position: relative;
+    height: 12px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(255, 107, 107, 0.28) 0%, rgba(139, 147, 161, 0.16) 35%, rgba(61, 220, 132, 0.28) 100%);
+    border: 1px solid var(--panel-border);
+    overflow: visible;
+  }
+  .progress-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    border-radius: 999px;
+    background: rgba(90, 200, 250, 0.35);
+  }
+  .progress-entry-mark {
+    position: absolute;
+    top: -3px;
+    width: 2px;
+    height: 16px;
+    background: var(--text-muted);
+    transform: translateX(-50%);
+  }
+  .progress-curr-dot {
+    position: absolute;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text);
+    border: 2px solid var(--bg);
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 0 2px rgba(232, 234, 237, 0.25);
+  }
+  .progress-pips {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .empty-state {
+    background: var(--panel-inner);
+    border: 1px dashed var(--panel-border);
+    border-radius: 8px;
+    padding: 18px;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .notice-box {
+    background: var(--panel-inner);
+    border: 1px solid var(--panel-border);
+    border-left: 3px solid var(--warn);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  details {
+    margin-top: 12px;
+    background: var(--panel-inner);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+  summary {
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .outage-list {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 14px;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    background: var(--panel-inner);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 520px;
+  }
+  th, td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--panel-border);
+    white-space: nowrap;
+  }
+  th {
+    color: var(--text-muted);
+    font-weight: 500;
+    font-size: 12px;
+  }
+  tr:last-child td { border-bottom: none; }
+
+  .good { color: var(--good); }
+  .bad { color: var(--bad); }
+  .warn { color: var(--warn); }
+  .muted { color: var(--text-muted); }
 
   footer {
     max-width: 920px;
@@ -137,70 +423,318 @@
     max-width: 920px; margin: 0 auto; color: var(--text-muted); font-size: 14px;
   }
   .error { color: var(--bad); }
+
+  @media (max-width: 720px) {
+    body { padding: 18px 12px 48px; }
+    .card, .section-card { padding: 16px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pos-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .chart-wrap { height: 260px; }
+  }
+  @media (max-width: 480px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+    .pos-meta { grid-template-columns: 1fr; }
+    header h1 { font-size: 18px; }
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>TREND_FOREX · Estado de señal</h1>
+  <div class="header-left">
+    <h1>TREND_FOREX · Panel de control</h1>
+    <span id="market-pill" class="market-pill" style="display:none;"></span>
+  </div>
   <span class="updated mono" id="updated-at">cargando...</span>
 </header>
 
-<div id="content">
+<div id="demo-bar" class="demo-banner" style="display:none;">
+  <span>Modo vista previa de ejemplo (no son datos reales de tu cuenta).</span>
+  <div class="demo-actions">
+    <button type="button" class="demo-btn active" id="btn-demo-open">Con posición abierta</button>
+    <button type="button" class="demo-btn" id="btn-demo-flat">Sin posición</button>
+  </div>
+</div>
+
+<div id="content" class="stack">
   <p class="loading">Consultando Supabase...</p>
 </div>
 
 <footer>
-  Panel informativo de solo lectura. No ejecuta ni modifica nada. Se actualiza cada 2 min.
-  Un panel viejo NO significa que el sistema esté mal — verificar siempre en la mini PC / Telegram
-  ante datos rancios.
+  Panel informativo de solo lectura. No ejecuta ni modifica operaciones. Se actualiza cada 2 min.
+  Un panel sin datos recientes NO significa por sí solo que el sistema falló — verificar siempre en la mini PC o Telegram.
 </footer>
 
 <script>
 // ==== CONFIGURACIÓN — completar antes de publicar ====
-// La anon key es PÚBLICA por diseño de Supabase (la seguridad la da RLS,
-// que solo permite SELECT — nunca INSERT/UPDATE/DELETE con esta key).
-// Nunca pongas acá la service_role key.
+// La anon key es PÚBLICA por diseño de Supabase (RLS solo permite SELECT).
+// Nunca pongas aquí la service_role key.
 const SUPABASE_URL = "https://alxmkfbmeiupbbriefmm.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFseG1rZmJtZWl1cGJicmllZm1tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkzOTkxOTMsImV4cCI6MjEwNDk3NTE5M30.uH8pUW9oFOMK20aPq_iFYQuE7B--RcaAGE54Ffo-vr4";
-const TABLE = "trend_forex_signals";
+const TABLE_SIGNALS = "trend_forex_signals";
+const TABLE_PANEL_STATE = "trend_forex_panel_state";
 const ROWS_TO_FETCH = 120;
 const ADX_THRESHOLD = 25;
-const STALE_MINUTES = 30; // si el último dato es más viejo que esto, se marca "sin datos recientes"
-const REFRESH_MS = 120000; // 2 min
+const STALE_MINUTES = 30;
+const REFRESH_MS = 120000;
 
 let chart = null;
+let demoScenario = "open";
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function isDemoMode() {
+  return new URLSearchParams(window.location.search).get("demo") === "1";
+}
+
+function isConfigured() {
+  return (
+    SUPABASE_URL.startsWith("https://") &&
+    !SUPABASE_URL.includes("PEGA_AQUI") &&
+    SUPABASE_ANON_KEY.length > 20 &&
+    !SUPABASE_ANON_KEY.includes("PEGA_AQUI")
+  );
+}
+
+function isForexWeekendClosed(nowDate = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    weekday: "short",
+    hour: "2-digit",
+    hour12: false,
+  }).formatToParts(nowDate);
+  const weekday = parts.find(p => p.type === "weekday")?.value || "";
+  const hour = Number(parts.find(p => p.type === "hour")?.value || 0);
+  if (weekday === "Sat") return true;
+  if (weekday === "Fri" && hour >= 17) return true;
+  if (weekday === "Sun" && hour < 17) return true;
+  return false;
+}
+
+function formatMoney(val, currency = "USD", signed = false) {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return "N/D";
+  const num = Number(val);
+  const absStr = Math.abs(num).toFixed(2);
+  const prefix = num < 0 ? "-" : (signed && num > 0 ? "+" : "");
+  return `${prefix}$${absStr} ${currency}`.trim();
+}
+
+function formatPct(val, signed = false) {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return "N/D";
+  const num = Number(val);
+  const prefix = num > 0 && signed ? "+" : "";
+  return `${prefix}${num.toFixed(2)}%`;
+}
+
+function formatDurationMinutes(mins) {
+  if (mins === null || mins === undefined || Number.isNaN(Number(mins))) return "N/D";
+  const total = Math.max(0, Math.round(Number(mins)));
+  const days = Math.floor(total / 1440);
+  const hours = Math.floor((total % 1440) / 60);
+  const remMins = total % 60;
+  if (days > 0) return `${days} d ${hours} h`;
+  if (hours > 0) return `${hours} h ${remMins} min`;
+  return `${remMins} min`;
+}
+
+function formatHours(hours) {
+  if (hours === null || hours === undefined || Number.isNaN(Number(hours))) return "N/D";
+  return formatDurationMinutes(Number(hours) * 60);
+}
+
+function formatLocalDate(isoStr) {
+  if (!isoStr) return "N/D";
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return "N/D";
+  return d.toLocaleString("es-PE", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function pnlColorClass(val) {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return "muted";
+  const n = Number(val);
+  if (n > 0) return "good";
+  if (n < 0) return "bad";
+  return "";
+}
 
 async function fetchSignals() {
-  // Solo filas con ema_fast no nulo: las migradas del histórico viejo no
-  // tienen precio/EMA capturado (se empezó a guardar recién con esta
-  // versión del agente) — mezclarlas con las nuevas deja casi todo el
-  // gráfico vacío para esas tres líneas.
-  const url = `${SUPABASE_URL}/rest/v1/${TABLE}?select=ts,symbol,price,ema_fast,ema_slow,adx,atr,signal_type,action&ema_fast=not.is.null&order=ts.desc&limit=${ROWS_TO_FETCH}`;
+  const url = `${SUPABASE_URL}/rest/v1/${TABLE_SIGNALS}?select=ts,symbol,price,ema_fast,ema_slow,adx,atr,signal_type,action&ema_fast=not.is.null&order=ts.desc&limit=${ROWS_TO_FETCH}`;
   const resp = await fetch(url, {
     headers: {
       apikey: SUPABASE_ANON_KEY,
       Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
     },
   });
-  if (!resp.ok) throw new Error(`Supabase respondió ${resp.status}`);
+  if (!resp.ok) throw new Error(`Supabase señales respondió ${resp.status}`);
   const rows = await resp.json();
-  return rows.reverse(); // más antiguo primero, para graficar en orden cronológico
+  return rows.reverse();
+}
+
+async function fetchPanelState() {
+  const url = `${SUPABASE_URL}/rest/v1/${TABLE_PANEL_STATE}?select=*&order=updated_at.desc&limit=1`;
+  const resp = await fetch(url, {
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+    },
+  });
+  if (!resp.ok) throw new Error(`Supabase panel respondió ${resp.status}`);
+  const rows = await resp.json();
+  return rows.length ? rows[0] : null;
+}
+
+function buildDemoData(withOpenPosition) {
+  const now = Date.now();
+  const signals = [];
+  let price = 1.0542;
+  for (let i = 24; i >= 0; i--) {
+    const ts = new Date(now - i * 15 * 60000).toISOString();
+    price = Number((price + (i % 3 === 0 ? 0.0005 : -0.0002)).toFixed(5));
+    signals.push({
+      ts,
+      symbol: "EURUSD",
+      price,
+      ema_fast: Number((price - 0.0008).toFixed(5)),
+      ema_slow: Number((price - 0.0019).toFixed(5)),
+      adx: Number((24.2 + (24 - i) * 0.18).toFixed(1)),
+      atr: 0.00215,
+      signal_type: i === 6 ? "long" : "none",
+      action: i === 6 ? "opened" : "none",
+    });
+  }
+
+  const openPositions = withOpenPosition ? [
+    {
+      ticket: 438164344,
+      symbol: "EURUSD",
+      direction: "buy",
+      lots: 0.04,
+      open_price: 1.05310,
+      current_price: price,
+      sl: 1.05010,
+      tp: 1.05910,
+      floating_pnl: 14.80,
+      floating_pnl_pct: 1.51,
+      open_time: new Date(now - 215 * 60000).toISOString(),
+      open_duration_minutes: 215,
+      pips_to_sl: 52.0,
+      pips_to_tp: 38.0,
+      progress_sl_to_tp_pct: 57.8,
+      entry_marker_pct: 33.3,
+    }
+  ] : [];
+
+  const panelState = {
+    symbol: "EURUSD",
+    updated_at: new Date(now - 2 * 60000).toISOString(),
+    timeframe: "H4",
+    agent_status: "running",
+    started_at: new Date(now - 34 * 3600000).toISOString(),
+    uptime_current_hours: 34.2,
+    initial_capital: 1000.0,
+    currency: "USD",
+    balance: 983.43,
+    equity: withOpenPosition ? 998.23 : 983.43,
+    floating_pnl: withOpenPosition ? 14.80 : 0.0,
+    total_pnl_usd: withOpenPosition ? -1.77 : -16.57,
+    total_pnl_pct: withOpenPosition ? -0.18 : -1.66,
+    daily_pnl_usd: 0.0,
+    daily_pnl_pct: 0.0,
+    peak_equity: 1020.98,
+    drawdown_usd: withOpenPosition ? 22.75 : 37.55,
+    drawdown_pct: withOpenPosition ? 2.23 : 3.68,
+    max_daily_loss_pct: 6.0,
+    trading_halted: false,
+    halt_reason: "",
+    atr_multiplier_sl: 1.4,
+    recalibration_enabled: false,
+    empty_rates_streak: 0,
+    uptime_7d_pct: 99.12,
+    uptime_30d_pct: 97.84,
+    outages_30d_count: 2,
+    last_outage: {
+      start: new Date(now - 48 * 3600000).toISOString(),
+      end: new Date(now - 47.2 * 3600000).toISOString(),
+      duration_minutes: 48.0,
+    },
+    recent_outages: [
+      {
+        start: new Date(now - 48 * 3600000).toISOString(),
+        end: new Date(now - 47.2 * 3600000).toISOString(),
+        duration_minutes: 48.0,
+      },
+      {
+        start: new Date(now - 14 * 24 * 3600000).toISOString(),
+        end: new Date(now - 14 * 24 * 3600000 + 42 * 60000).toISOString(),
+        duration_minutes: 42.0,
+      },
+    ],
+    open_positions_count: openPositions.length,
+    open_positions: openPositions,
+    closed_trades_total: 4,
+    winning_trades: 1,
+    losing_trades: 3,
+    win_rate_pct: 25.0,
+    total_closed_pnl: -16.57,
+    recent_closed_trades: [
+      {
+        ticket: 430329072, symbol: "EURUSD", direction: "sell", lots: 0.04,
+        entry_price: 1.0612, exit_price: 1.0643,
+        entry_time: new Date(now - 8 * 86400000).toISOString(),
+        exit_time: new Date(now - 8 * 86400000 + 310 * 60000).toISOString(),
+        pnl_net: -12.60, duration_minutes: 310,
+      },
+      {
+        ticket: 422157160, symbol: "EURUSD", direction: "buy", lots: 0.04,
+        entry_price: 1.0510, exit_price: 1.0564,
+        entry_time: new Date(now - 15 * 86400000).toISOString(),
+        exit_time: new Date(now - 15 * 86400000 + 620 * 60000).toISOString(),
+        pnl_net: 20.98, duration_minutes: 620,
+      },
+      {
+        ticket: 417068865, symbol: "EURUSD", direction: "sell", lots: 0.04,
+        entry_price: 1.0702, exit_price: 1.0736,
+        entry_time: new Date(now - 22 * 86400000).toISOString(),
+        exit_time: new Date(now - 22 * 86400000 + 185 * 60000).toISOString(),
+        pnl_net: -13.39, duration_minutes: 185,
+      },
+      {
+        ticket: 411417720, symbol: "EURUSD", direction: "buy", lots: 0.04,
+        entry_price: 1.0811, exit_price: 1.0782,
+        entry_time: new Date(now - 29 * 86400000).toISOString(),
+        exit_time: new Date(now - 29 * 86400000 + 240 * 60000).toISOString(),
+        pnl_net: -11.56, duration_minutes: 240,
+      },
+    ],
+  };
+
+  return { signals, panelState };
 }
 
 function findLastCross(rows) {
-  // Busca el índice (desde el final) donde ema_fast - ema_slow cambió de signo.
   const clean = rows.filter(r => r.ema_fast != null && r.ema_slow != null);
   if (clean.length < 2) return null;
   let prevSign = Math.sign(clean[clean.length - 1].ema_fast - clean[clean.length - 1].ema_slow);
   for (let i = clean.length - 2; i >= 0; i--) {
     const sign = Math.sign(clean[i].ema_fast - clean[i].ema_slow);
     if (sign !== 0 && sign !== prevSign) {
-      return clean.length - 1 - i; // velas atrás desde la más reciente
+      return clean.length - 1 - i;
     }
     if (sign !== 0) prevSign = sign;
   }
-  return null; // sin cruce dentro de la ventana
+  return null;
 }
 
 function buildNarrative(latest, velasDesdeCruce, totalVelas) {
@@ -233,16 +767,14 @@ function buildNarrative(latest, velasDesdeCruce, totalVelas) {
 
 function renderChart(rows) {
   const canvas = document.getElementById("signal-chart");
+  if (!canvas) return;
   if (typeof Chart === "undefined") {
     canvas.parentElement.innerHTML =
-      '<p class="error" style="padding:12px 0;">No se pudo cargar la librería de gráficos (Chart.js) — revisá tu conexión o si el CDN está bloqueado. Los datos numéricos de abajo siguen siendo correctos.</p>';
+      '<p class="error" style="padding:12px 0;">No se pudo cargar la librería de gráficos (Chart.js) — revisá tu conexión. Los datos numéricos de abajo siguen siendo correctos.</p>';
     return;
   }
   const ctx = canvas.getContext("2d");
-  const labels = rows.map(r => {
-    const d = new Date(r.ts);
-    return d.toLocaleString("es-PE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-  });
+  const labels = rows.map(r => formatLocalDate(r.ts));
 
   const data = {
     labels,
@@ -288,7 +820,7 @@ function renderChart(rows) {
   chart = new Chart(ctx, { type: "line", data, options });
 }
 
-function renderPanel(rows) {
+function renderChartCardHtml(rows) {
   const latest = rows[rows.length - 1];
   const ageMinutes = (Date.now() - new Date(latest.ts).getTime()) / 60000;
   const isStale = ageMinutes > STALE_MINUTES;
@@ -299,22 +831,21 @@ function renderPanel(rows) {
   const warmupNote = rows.length < 20
     ? `<p style="color:var(--text-muted); font-size:12px; margin:10px 0 0;">
          Solo ${rows.length} vela${rows.length === 1 ? "" : "s"} con datos completos todavía —
-         el histórico anterior no tenía precio/EMA guardado. El gráfico se va a ir llenando
-         solo, cada 15 min, a medida que el agente sigue corriendo.
+         el gráfico se va llenando cada 15 min mientras el agente sigue corriendo.
        </p>`
     : "";
 
-  document.getElementById("content").innerHTML = `
+  return `
     <div class="card">
       <div class="card-top">
-        <span class="card-title">${latest.symbol} · tendencia H4</span>
+        <span class="card-title">${escapeHtml(latest.symbol)} · tendencia ${escapeHtml("H4")}</span>
         <span class="badge ${isStale ? "stale" : ""}">
           <span class="dot"></span>${isStale ? "sin datos recientes" : "en vivo"}
         </span>
       </div>
       <div class="subline mono">
-        última vela: ${new Date(latest.ts).toLocaleString("es-PE")} ·
-        antigüedad: ${ageMinutes.toFixed(0)} min · acción: ${latest.action}
+        última lectura: ${escapeHtml(formatLocalDate(latest.ts))} ·
+        antigüedad: ${ageMinutes.toFixed(0)} min · acción: ${escapeHtml(latest.action)}
       </div>
       <div class="chart-wrap"><canvas id="signal-chart"></canvas></div>
       <div class="stats-row mono">
@@ -322,37 +853,408 @@ function renderPanel(rows) {
         <span>EMA lenta <strong>${latest.ema_slow?.toFixed(5) ?? "N/D"}</strong></span>
         <span>ADX <strong>${latest.adx?.toFixed(1) ?? "N/D"} / ${ADX_THRESHOLD}</strong></span>
         <span>ATR <strong>${latest.atr?.toFixed(5) ?? "N/D"}</strong></span>
-        <span>última señal <strong>${latest.signal_type}</strong></span>
+        <span>última señal <strong>${escapeHtml(latest.signal_type)}</strong></span>
       </div>
       <div class="narrative">${narrative.html}</div>
       ${warmupNote}
     </div>
   `;
-  renderChart(rows);
+}
+
+function renderOpenPositionsBlock(ps) {
+  const positions = Array.isArray(ps.open_positions) ? ps.open_positions : [];
+  const currency = ps.currency || "USD";
+
+  if (!positions.length) {
+    return `
+      <section class="section-card">
+        <div class="section-head">
+          <h2 class="section-title">1. Posición abierta ahora mismo</h2>
+          <span class="badge muted"><span class="dot"></span>Sin posición abierta</span>
+        </div>
+        <div class="empty-state">
+          Ahora mismo no hay dinero en riesgo en una operación abierta. El agente sigue vigilando el mercado cada 15 minutos esperando señal válida.
+        </div>
+      </section>
+    `;
+  }
+
+  const cardsHtml = positions.map(pos => {
+    const isBuy = pos.direction === "buy";
+    const dirLabel = isBuy ? "COMPRA" : "VENTA";
+    const dirClass = isBuy ? "good" : "warn";
+    const pnl = pos.floating_pnl;
+    const pnlClass = pnlColorClass(pnl);
+    const pnlStatusText = pnl > 0 ? "En ganancia" : (pnl < 0 ? "En pérdida" : "En equilibrio");
+    const progressPct = pos.progress_sl_to_tp_pct ?? 50;
+    const entryPct = pos.entry_marker_pct ?? 33;
+
+    return `
+      <div class="pos-card">
+        <div class="pos-top">
+          <div>
+            <div class="pos-dir">
+              <span class="badge ${dirClass}">${dirLabel}</span>
+              <span>${escapeHtml(pos.symbol)} · <span class="mono">${Number(pos.lots || 0).toFixed(2)} lotes</span></span>
+            </div>
+            <div class="muted" style="font-size:12px; margin-top:4px;">
+              Abierta: ${escapeHtml(formatLocalDate(pos.open_time))} (lleva ${escapeHtml(formatDurationMinutes(pos.open_duration_minutes))})
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div class="pos-pnl mono ${pnlClass}">${escapeHtml(formatMoney(pnl, currency, true))}</div>
+            <div class="mono ${pnlClass}" style="font-size:12px;">
+              ${escapeHtml(formatPct(pos.floating_pnl_pct, true))} · ${pnlStatusText}
+            </div>
+          </div>
+        </div>
+
+        <div class="pos-meta mono">
+          <div class="pos-meta-item">
+            <span>Precio de entrada</span>
+            <strong>${pos.open_price != null ? Number(pos.open_price).toFixed(5) : "N/D"}</strong>
+          </div>
+          <div class="pos-meta-item">
+            <span>Precio actual</span>
+            <strong>${pos.current_price != null ? Number(pos.current_price).toFixed(5) : "N/D"}</strong>
+          </div>
+          <div class="pos-meta-item">
+            <span>Límite pérdida (SL)</span>
+            <strong class="bad">${pos.sl != null ? Number(pos.sl).toFixed(5) : "N/D"}</strong>
+          </div>
+          <div class="pos-meta-item">
+            <span>Meta ganancia (TP)</span>
+            <strong class="good">${pos.tp != null ? Number(pos.tp).toFixed(5) : "N/D"}</strong>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-labels mono">
+            <span>SL (${pos.sl != null ? Number(pos.sl).toFixed(5) : "N/D"})</span>
+            <span>Entrada (${pos.open_price != null ? Number(pos.open_price).toFixed(5) : "N/D"})</span>
+            <span>TP (${pos.tp != null ? Number(pos.tp).toFixed(5) : "N/D"})</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width:${Math.max(0, Math.min(100, progressPct))}%;"></div>
+            <div class="progress-entry-mark" style="left:${Math.max(0, Math.min(100, entryPct))}%;" title="Entrada"></div>
+            <div class="progress-curr-dot" style="left:${Math.max(0, Math.min(100, progressPct))}%;" title="Precio actual"></div>
+          </div>
+          <div class="progress-pips mono">
+            <span>Distancia al límite (SL): <strong>${pos.pips_to_sl != null ? pos.pips_to_sl + " pips" : "N/D"}</strong></span>
+            <span>Distancia a la meta (TP): <strong>${pos.pips_to_tp != null ? pos.pips_to_tp + " pips" : "N/D"}</strong></span>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  return `
+    <section class="section-card">
+      <div class="section-head">
+        <h2 class="section-title">1. Posición abierta ahora mismo</h2>
+        <span class="badge"><span class="dot"></span>${positions.length} activa</span>
+      </div>
+      ${cardsHtml}
+    </section>
+  `;
+}
+
+function renderAccountHealthBlock(ps) {
+  const currency = ps.currency || "USD";
+  const totalClass = pnlColorClass(ps.total_pnl_usd);
+  const dailyClass = pnlColorClass(ps.daily_pnl_usd);
+  const ddClass = Number(ps.drawdown_pct || 0) >= 10 ? "bad" : (Number(ps.drawdown_pct || 0) >= 5 ? "warn" : "");
+  const totalStatus = Number(ps.total_pnl_usd) > 0 ? "Cuenta en ganancia" : (Number(ps.total_pnl_usd) < 0 ? "Cuenta en pérdida" : "Sin variación");
+  const haltBadge = ps.trading_halted
+    ? `<span class="badge bad"><span class="dot"></span>Freno diario activado</span>`
+    : `<span class="badge"><span class="dot"></span>Freno diario libre (límite ${Number(ps.max_daily_loss_pct || 6).toFixed(0)}%)</span>`;
+
+  return `
+    <section class="section-card">
+      <div class="section-head">
+        <h2 class="section-title">2. Dinero y salud de la cuenta</h2>
+        ${haltBadge}
+      </div>
+      <p class="section-sub">Capital inicial: <span class="mono">${escapeHtml(formatMoney(ps.initial_capital, currency))}</span> · ${escapeHtml(totalStatus)}</p>
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">Saldo cerrado (Balance)</div>
+          <div class="kpi-value mono">${escapeHtml(formatMoney(ps.balance, currency))}</div>
+          <div class="kpi-note">Dinero ya consolidado sin contar la operación abierta</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Capital real actual (Equity)</div>
+          <div class="kpi-value mono">${escapeHtml(formatMoney(ps.equity, currency))}</div>
+          <div class="kpi-note">Flotante ahora: <span class="mono ${pnlColorClass(ps.floating_pnl)}">${escapeHtml(formatMoney(ps.floating_pnl, currency, true))}</span></div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Resultado total desde inicio</div>
+          <div class="kpi-value mono ${totalClass}">${escapeHtml(formatMoney(ps.total_pnl_usd, currency, true))}</div>
+          <div class="kpi-note mono ${totalClass}">${escapeHtml(formatPct(ps.total_pnl_pct, true))}</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Resultado de hoy</div>
+          <div class="kpi-value mono ${dailyClass}">${escapeHtml(formatMoney(ps.daily_pnl_usd, currency, true))}</div>
+          <div class="kpi-note mono ${dailyClass}">${escapeHtml(formatPct(ps.daily_pnl_pct, true))}</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Caída desde el punto más alto</div>
+          <div class="kpi-value mono ${ddClass}">${escapeHtml(formatMoney(ps.drawdown_usd ? -Math.abs(ps.drawdown_usd) : 0, currency))}</div>
+          <div class="kpi-note mono ${ddClass}">${escapeHtml(formatPct(ps.drawdown_pct))} bajo el máximo (${escapeHtml(formatMoney(ps.peak_equity, currency))})</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Protección diaria</div>
+          <div class="kpi-value">${ps.trading_halted ? '<span class="bad">Bloqueado</span>' : '<span class="good">Operando normal</span>'}</div>
+          <div class="kpi-note">${ps.trading_halted && ps.halt_reason ? escapeHtml(ps.halt_reason) : `Se detiene si pierde ${Number(ps.max_daily_loss_pct || 6).toFixed(0)}% en un día`}</div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function renderActivityOutagesBlock(ps) {
+  const ageMin = ps.updated_at ? (Date.now() - new Date(ps.updated_at).getTime()) / 60000 : 999;
+  const weekendClosed = isForexWeekendClosed();
+  let statusBadge = `<span class="badge"><span class="dot"></span>Activo</span>`;
+  if (ps.agent_status === "stopped") {
+    statusBadge = `<span class="badge warn"><span class="dot"></span>Detenido manualmente</span>`;
+  } else if (ps.agent_status === "crashed") {
+    statusBadge = `<span class="badge bad"><span class="dot"></span>Caído por error</span>`;
+  } else if (ageMin > STALE_MINUTES) {
+    statusBadge = `<span class="badge stale"><span class="dot"></span>Sin señal reciente</span>`;
+  }
+
+  const lastOutageTxt = ps.last_outage
+    ? `${formatLocalDate(ps.last_outage.start)} (${formatDurationMinutes(ps.last_outage.duration_minutes)})`
+    : "Ninguno en los últimos 30 días";
+
+  const outages = Array.isArray(ps.recent_outages) ? ps.recent_outages : [];
+  const outagesDetails = outages.length
+    ? `
+      <details>
+        <summary>Ver últimos ${outages.length} corte${outages.length === 1 ? "" : "s"} registrado${outages.length === 1 ? "" : "s"}</summary>
+        <ul class="outage-list mono">
+          ${outages.map(o => `<li>${escapeHtml(formatLocalDate(o.start))} → ${escapeHtml(formatLocalDate(o.end))} (${escapeHtml(formatDurationMinutes(o.duration_minutes))})</li>`).join("")}
+        </ul>
+      </details>
+    `
+    : "";
+
+  const weekendBanner = weekendClosed
+    ? `<div class="notice-box" style="margin-top:12px;">El mercado Forex está cerrado por fin de semana (viernes 17:00 a domingo 17:00 hora NY). No se esperan nuevas operaciones hasta la apertura.</div>`
+    : "";
+
+  const recalText = ps.recalibration_enabled ? "Automática activa" : "Fijo (recalibración apagada)";
+
+  return `
+    <section class="section-card">
+      <div class="section-head">
+        <h2 class="section-title">3. Actividad y caídas del agente</h2>
+        ${statusBadge}
+      </div>
+      <p class="section-sub">Último reporte del agente: <span class="mono">${escapeHtml(formatLocalDate(ps.updated_at))}</span></p>
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">Horas seguidas activo</div>
+          <div class="kpi-value mono">${escapeHtml(formatHours(ps.uptime_current_hours))}</div>
+          <div class="kpi-note">Inició el ${escapeHtml(formatLocalDate(ps.started_at))}</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Disponibilidad últimos 7 días</div>
+          <div class="kpi-value mono">${ps.uptime_7d_pct != null ? Number(ps.uptime_7d_pct).toFixed(2) + "%" : "Sin historial"}</div>
+          <div class="kpi-note">Últimos 30 días: <span class="mono">${ps.uptime_30d_pct != null ? Number(ps.uptime_30d_pct).toFixed(2) + "%" : "Sin historial"}</span></div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Cortes en últimos 30 días</div>
+          <div class="kpi-value mono">${Number(ps.outages_30d_count || 0)}</div>
+          <div class="kpi-note">Último corte: ${escapeHtml(lastOutageTxt)}</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Configuración en uso</div>
+          <div class="kpi-value mono">Stop ATR × ${Number(ps.atr_multiplier_sl || 1.4).toFixed(1)}</div>
+          <div class="kpi-note">${escapeHtml(recalText)}</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Conexión de velas MT5</div>
+          <div class="kpi-value">${Number(ps.empty_rates_streak || 0) > 0 ? `<span class="warn">Sin datos (${Number(ps.empty_rates_streak)} ciclos)</span>` : '<span class="good">Normal</span>'}</div>
+          <div class="kpi-note">Revisión automática cada 15 min</div>
+        </div>
+      </div>
+      ${outagesDetails}
+      ${weekendBanner}
+    </section>
+  `;
+}
+
+function renderClosedTradesBlock(ps) {
+  const currency = ps.currency || "USD";
+  const total = Number(ps.closed_trades_total || 0);
+  const wins = Number(ps.winning_trades || 0);
+  const losses = Number(ps.losing_trades || 0);
+  const trades = Array.isArray(ps.recent_closed_trades) ? ps.recent_closed_trades : [];
+
+  const sampleNotice = total > 0 && total < 10
+    ? `<span class="badge warn"><span class="dot"></span>Solo ${total} operaciones (muestra pequeña)</span>`
+    : `<span class="badge muted">${total} cerradas</span>`;
+
+  const tableHtml = trades.length
+    ? `
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Cierre</th>
+              <th>Tipo</th>
+              <th>Lotes</th>
+              <th>Duración</th>
+              <th>Resultado neto</th>
+            </tr>
+          </thead>
+          <tbody class="mono">
+            ${trades.map(t => {
+              const dirLabel = t.direction === "buy" ? "COMPRA" : "VENTA";
+              const pnlCls = pnlColorClass(t.pnl_net);
+              return `
+                <tr>
+                  <td>${escapeHtml(formatLocalDate(t.exit_time || t.entry_time))}</td>
+                  <td>${escapeHtml(dirLabel)}</td>
+                  <td>${t.lots != null ? Number(t.lots).toFixed(2) : "N/D"}</td>
+                  <td>${escapeHtml(formatDurationMinutes(t.duration_minutes))}</td>
+                  <td class="${pnlCls}">${escapeHtml(formatMoney(t.pnl_net, currency, true))}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `
+    : `<div class="empty-state" style="margin-top:12px;">Todavía no hay operaciones cerradas registradas en el historial local del agente.</div>`;
+
+  return `
+    <section class="section-card">
+      <div class="section-head">
+        <h2 class="section-title">4. Últimas operaciones cerradas</h2>
+        ${sampleNotice}
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">Operaciones cerradas</div>
+          <div class="kpi-value mono">${total}</div>
+          <div class="kpi-note">${wins} ganadoras · ${losses} perdedoras</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Porcentaje de aciertos</div>
+          <div class="kpi-value mono">${ps.win_rate_pct != null ? Number(ps.win_rate_pct).toFixed(1) + "%" : "N/D"}</div>
+          <div class="kpi-note">Se evalúa mejor con 10+ operaciones</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Resultado neto acumulado</div>
+          <div class="kpi-value mono ${pnlColorClass(ps.total_closed_pnl)}">${escapeHtml(formatMoney(ps.total_closed_pnl, currency, true))}</div>
+          <div class="kpi-note">Ya descuenta comisiones y swap</div>
+        </div>
+      </div>
+      ${tableHtml}
+    </section>
+  `;
+}
+
+function renderAll(signalsRows, panelState, panelErrorMsg) {
+  const container = document.getElementById("content");
+  const marketPill = document.getElementById("market-pill");
+  if (isForexWeekendClosed()) {
+    marketPill.textContent = "Mercado cerrado (fin de semana)";
+    marketPill.style.display = "inline-flex";
+  } else {
+    marketPill.style.display = "none";
+  }
+
+  let html = "";
+  if (signalsRows && signalsRows.length) {
+    html += renderChartCardHtml(signalsRows);
+  } else {
+    html += `<div class="notice-box">Todavía no hay filas de señal disponibles para dibujar el gráfico.</div>`;
+  }
+
+  if (panelState) {
+    html += renderOpenPositionsBlock(panelState);
+    html += renderAccountHealthBlock(panelState);
+    html += renderActivityOutagesBlock(panelState);
+    html += renderClosedTradesBlock(panelState);
+  } else {
+    const reason = panelErrorMsg
+      ? `Detalle: ${escapeHtml(panelErrorMsg)}`
+      : "Aún no se recibió el primer envío de estado extendido desde el agente.";
+    html += `
+      <div class="notice-box">
+        <strong>Bloques de cuenta y posiciones en espera:</strong> el gráfico de arriba ya funciona con normalidad, pero todavía no hay datos en la tabla extendida. ${reason}
+      </div>
+    `;
+  }
+
+  container.innerHTML = html;
+  if (signalsRows && signalsRows.length) {
+    renderChart(signalsRows);
+  }
 }
 
 async function refresh() {
-  let rows;
-  try {
-    rows = await fetchSignals();
-  } catch (err) {
+  if (isDemoMode()) {
+    document.getElementById("demo-bar").style.display = "flex";
+    const { signals, panelState } = buildDemoData(demoScenario === "open");
+    renderAll(signals, panelState, null);
+    document.getElementById("updated-at").textContent =
+      "vista previa · " + new Date().toLocaleTimeString("es-PE");
+    return;
+  }
+
+  if (!isConfigured()) {
+    document.getElementById("content").innerHTML = `
+      <div class="notice-box">
+        <strong>Falta configurar Supabase en este archivo:</strong> pega tu URL pública y tu clave pública (<em>anon key</em>) al inicio del bloque de configuración. Para probar el diseño sin esperar al servidor, abre este archivo agregando <code>?demo=1</code> al final de la dirección.
+      </div>
+    `;
+    document.getElementById("updated-at").textContent = "sin configurar";
+    return;
+  }
+
+  const [signalsRes, panelRes] = await Promise.allSettled([
+    fetchSignals(),
+    fetchPanelState(),
+  ]);
+
+  if (signalsRes.status === "rejected" && panelRes.status === "rejected") {
     document.getElementById("content").innerHTML =
-      `<p class="error">Error consultando Supabase: ${err.message}</p>`;
+      `<p class="error">Error consultando Supabase: ${escapeHtml(signalsRes.reason?.message || "sin conexión")}</p>`;
     return;
   }
-  if (!rows.length) {
-    document.getElementById("content").innerHTML = `<p class="error">Sin datos todavía en Supabase.</p>`;
-    return;
-  }
+
+  const signalsRows = signalsRes.status === "fulfilled" ? signalsRes.value : [];
+  const panelState = panelRes.status === "fulfilled" ? panelRes.value : null;
+  const panelErr = panelRes.status === "rejected" ? (panelRes.reason?.message || "error") : null;
+
   try {
-    renderPanel(rows);
+    renderAll(signalsRows, panelState, panelErr);
     document.getElementById("updated-at").textContent =
       "actualizado " + new Date().toLocaleTimeString("es-PE");
   } catch (err) {
     document.getElementById("content").innerHTML =
-      `<p class="error">Datos recibidos de Supabase, pero falló el renderizado: ${err.message}</p>`;
+      `<p class="error">Datos recibidos de Supabase, pero falló el renderizado: ${escapeHtml(err.message)}</p>`;
   }
 }
+
+document.getElementById("btn-demo-open").addEventListener("click", () => {
+  demoScenario = "open";
+  document.getElementById("btn-demo-open").classList.add("active");
+  document.getElementById("btn-demo-flat").classList.remove("active");
+  refresh();
+});
+
+document.getElementById("btn-demo-flat").addEventListener("click", () => {
+  demoScenario = "flat";
+  document.getElementById("btn-demo-flat").classList.add("active");
+  document.getElementById("btn-demo-open").classList.remove("active");
+  refresh();
+});
 
 refresh();
 setInterval(refresh, REFRESH_MS);
