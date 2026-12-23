@@ -1016,16 +1016,16 @@ function resultCardHtml(ps) {
   const pocas = total > 0 && total < 10
     ? `<div class="hint">Todavía son pocas operaciones: el porcentaje de aciertos no dice mucho aún.</div>`
     : "";
-  return plainCard("¿Cómo va el dinero?", `
-    <div class="big-num ${pnlColorClass(ps.total_pnl_usd)}">${signedMoney(ps.total_pnl_usd)}</div>
-    <div class="hint">Ganancia o pérdida total desde que empezó la cuenta${escapeHtml(pctTxt)}. Incluye la operación abierta.</div>
+  return plainCard("Resultado del agente", `
+    <div class="big-num ${pnlColorClass(ps.total_closed_pnl)}">${signedMoney(ps.total_closed_pnl)}</div>
+    <div class="hint">Resultado de todas las operaciones cerradas, de todas las cuentas de prueba.</div>
     <ul class="kv">
-      <li><span>Resultado de lo ya cerrado</span><b class="${pnlColorClass(ps.total_closed_pnl)}">${signedMoney(ps.total_closed_pnl)}</b></li>
-      <li><span>Hoy</span><b class="${pnlColorClass(ps.daily_pnl_usd)}">${signedMoney(ps.daily_pnl_usd)}</b></li>
-      <li><span>Dinero en la cuenta</span><b>${fixed2(ps.balance)}</b></li>
       <li><span>Operaciones cerradas</span><b>${total}</b></li>
       <li><span>Ganadas / perdidas</span><b>${wins} / ${losses}</b></li>
       <li><span>Aciertos</span><b>${winRate}</b></li>
+      <li><span>Cuenta actual: ganancia o pérdida</span><b class="${pnlColorClass(ps.total_pnl_usd)}">${signedMoney(ps.total_pnl_usd)}${escapeHtml(pctTxt)}</b></li>
+      <li><span>Cuenta actual: dinero</span><b>${fixed2(ps.balance)}</b></li>
+      <li><span>Hoy (cuenta actual)</span><b class="${pnlColorClass(ps.daily_pnl_usd)}">${signedMoney(ps.daily_pnl_usd)}</b></li>
     </ul>
     ${pocas}`);
 }
@@ -1067,7 +1067,7 @@ function lastTradesCardHtml(ps) {
     .sort((a, b) => String(b.exit_time || b.entry_time || "").localeCompare(String(a.exit_time || a.entry_time || "")))
     .slice(0, 5);
   if (!trades.length) {
-    return plainCard("Últimas operaciones", `<div class="hint">Todavía no hay operaciones cerradas.</div>`);
+    return plainCard("Últimas operaciones (todas las cuentas)", `<div class="hint">Todavía no hay operaciones cerradas.</div>`);
   }
   const rows = trades.map(t => {
     const pnl = t.pnl_net;
@@ -1083,7 +1083,7 @@ function lastTradesCardHtml(ps) {
         <div class="hint">${escapeHtml(dirShort(t.direction))} · ${escapeHtml(lots)} · cerró ${escapeHtml(formatLocalDate(t.exit_time || t.entry_time))} · duró ${escapeHtml(formatDurationMinutes(t.duration_minutes))}</div>
       </div>`;
   }).join("");
-  return plainCard("Últimas operaciones", rows);
+  return plainCard("Últimas operaciones (todas las cuentas)", rows);
 }
 
 function settingsBodyHtml(ps) {
