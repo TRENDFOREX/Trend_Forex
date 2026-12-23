@@ -436,6 +436,32 @@
     .pos-meta { grid-template-columns: 1fr; }
     header h1 { font-size: 18px; }
   }
+  .tri-grid { max-width: 920px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+  .hcard { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 18px; min-width: 0; overflow: hidden; }
+  .hcard-title { font-size: 14px; margin: 0 0 10px; color: var(--text-muted); font-weight: 600; letter-spacing: .02em; }
+  .big-num { font-size: 30px; font-weight: 700; font-family: "SF Mono", "Cascadia Code", Consolas, monospace; line-height: 1.15; overflow-wrap: anywhere; }
+  .hint { color: var(--text-muted); font-size: 13px; line-height: 1.45; margin: 6px 0 10px; overflow-wrap: anywhere; }
+  .kv { list-style: none; margin: 10px 0 0; padding: 0; }
+  .kv li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-top: 1px solid var(--panel-border); font-size: 13px; }
+  .kv li span { color: var(--text-muted); min-width: 0; }
+  .kv li b { text-align: right; overflow-wrap: anywhere; }
+  .bar { height: 8px; background: var(--panel-inner); border-radius: 999px; overflow: hidden; margin: 8px 0 2px; }
+  .bar-fill { height: 100%; background: var(--good); }
+  .trade-row { padding: 10px 0; border-top: 1px solid var(--panel-border); }
+  .trade-row:first-of-type { border-top: none; padding-top: 0; }
+  .trade-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; border: 1px solid currentColor; }
+  .tag.good { color: var(--good); }
+  .tag.bad { color: var(--bad); }
+  .tag.muted { color: var(--text-muted); }
+  .gear { background: transparent; border: 1px solid var(--panel-border); color: var(--text); border-radius: 10px; width: 38px; height: 38px; font-size: 18px; cursor: pointer; flex-shrink: 0; }
+  header .header-right { display: flex; align-items: center; gap: 12px; }
+  .modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .6); display: none; align-items: flex-start; justify-content: center; padding: 24px 12px; overflow-y: auto; z-index: 10; }
+  .modal.open { display: flex; }
+  .modal-box { background: var(--bg); border: 1px solid var(--panel-border); border-radius: 16px; padding: 18px; width: 100%; max-width: 920px; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .modal-head h2 { margin: 0; font-size: 17px; }
+  @media (max-width: 900px) { .tri-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -445,7 +471,8 @@
     <h1>TREND_FOREX · Panel de control</h1>
     <span id="market-pill" class="market-pill" style="display:none;"></span>
   </div>
-  <span class="updated mono" id="updated-at">cargando...</span>
+  <div class="header-right"><span class="updated mono" id="updated-at">cargando...</span>
+    <button type="button" class="gear" id="btn-settings" aria-label="Configuración" title="Detalles y configuración">⚙</button></div>
 </header>
 
 <div id="demo-bar" class="demo-banner" style="display:none;">
@@ -464,6 +491,16 @@
   Panel informativo de solo lectura. No ejecuta ni modifica operaciones. Se actualiza cada 2 min.
   Un panel sin datos recientes NO significa por sí solo que el sistema falló — verificar siempre en la mini PC o Telegram.
 </footer>
+
+<div id="settings-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="settings-title">Detalles y configuración</h2>
+      <button type="button" class="gear" id="btn-settings-close" aria-label="Cerrar">✕</button>
+    </div>
+    <div id="settings-body"></div>
+  </div>
+</div>
 
 <script>
 // ==== CONFIGURACIÓN — completar antes de publicar ====
@@ -861,157 +898,6 @@ function renderChartCardHtml(rows) {
   `;
 }
 
-function renderOpenPositionsBlock(ps) {
-  const positions = Array.isArray(ps.open_positions) ? ps.open_positions : [];
-  const currency = ps.currency || "USD";
-
-  if (!positions.length) {
-    return `
-      <section class="section-card">
-        <div class="section-head">
-          <h2 class="section-title">1. Posición abierta ahora mismo</h2>
-          <span class="badge muted"><span class="dot"></span>Sin posición abierta</span>
-        </div>
-        <div class="empty-state">
-          Ahora mismo no hay dinero en riesgo en una operación abierta. El agente sigue vigilando el mercado cada 15 minutos esperando señal válida.
-        </div>
-      </section>
-    `;
-  }
-
-  const cardsHtml = positions.map(pos => {
-    const isBuy = pos.direction === "buy";
-    const dirLabel = isBuy ? "COMPRA" : "VENTA";
-    const dirClass = isBuy ? "good" : "warn";
-    const pnl = pos.floating_pnl;
-    const pnlClass = pnlColorClass(pnl);
-    const pnlStatusText = pnl > 0 ? "En ganancia" : (pnl < 0 ? "En pérdida" : "En equilibrio");
-    const progressPct = pos.progress_sl_to_tp_pct ?? 50;
-    const entryPct = pos.entry_marker_pct ?? 33;
-
-    return `
-      <div class="pos-card">
-        <div class="pos-top">
-          <div>
-            <div class="pos-dir">
-              <span class="badge ${dirClass}">${dirLabel}</span>
-              <span>${escapeHtml(pos.symbol)} · <span class="mono">${Number(pos.lots || 0).toFixed(2)} lotes</span></span>
-            </div>
-            <div class="muted" style="font-size:12px; margin-top:4px;">
-              Abierta: ${escapeHtml(formatLocalDate(pos.open_time))} (lleva ${escapeHtml(formatDurationMinutes(pos.open_duration_minutes))})
-            </div>
-          </div>
-          <div style="text-align:right;">
-            <div class="pos-pnl mono ${pnlClass}">${escapeHtml(formatMoney(pnl, currency, true))}</div>
-            <div class="mono ${pnlClass}" style="font-size:12px;">
-              ${escapeHtml(formatPct(pos.floating_pnl_pct, true))} · ${pnlStatusText}
-            </div>
-          </div>
-        </div>
-
-        <div class="pos-meta mono">
-          <div class="pos-meta-item">
-            <span>Precio de entrada</span>
-            <strong>${pos.open_price != null ? Number(pos.open_price).toFixed(5) : "N/D"}</strong>
-          </div>
-          <div class="pos-meta-item">
-            <span>Precio actual</span>
-            <strong>${pos.current_price != null ? Number(pos.current_price).toFixed(5) : "N/D"}</strong>
-          </div>
-          <div class="pos-meta-item">
-            <span>Límite pérdida (SL)</span>
-            <strong class="bad">${pos.sl != null ? Number(pos.sl).toFixed(5) : "N/D"}</strong>
-          </div>
-          <div class="pos-meta-item">
-            <span>Meta ganancia (TP)</span>
-            <strong class="good">${pos.tp != null ? Number(pos.tp).toFixed(5) : "N/D"}</strong>
-          </div>
-        </div>
-
-        <div class="progress-wrap">
-          <div class="progress-labels mono">
-            <span>SL (${pos.sl != null ? Number(pos.sl).toFixed(5) : "N/D"})</span>
-            <span>Entrada (${pos.open_price != null ? Number(pos.open_price).toFixed(5) : "N/D"})</span>
-            <span>TP (${pos.tp != null ? Number(pos.tp).toFixed(5) : "N/D"})</span>
-          </div>
-          <div class="progress-bar">
-            <div class="progress-fill" style="width:${Math.max(0, Math.min(100, progressPct))}%;"></div>
-            <div class="progress-entry-mark" style="left:${Math.max(0, Math.min(100, entryPct))}%;" title="Entrada"></div>
-            <div class="progress-curr-dot" style="left:${Math.max(0, Math.min(100, progressPct))}%;" title="Precio actual"></div>
-          </div>
-          <div class="progress-pips mono">
-            <span>Distancia al límite (SL): <strong>${pos.pips_to_sl != null ? pos.pips_to_sl + " pips" : "N/D"}</strong></span>
-            <span>Distancia a la meta (TP): <strong>${pos.pips_to_tp != null ? pos.pips_to_tp + " pips" : "N/D"}</strong></span>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join("");
-
-  return `
-    <section class="section-card">
-      <div class="section-head">
-        <h2 class="section-title">1. Posición abierta ahora mismo</h2>
-        <span class="badge"><span class="dot"></span>${positions.length} activa</span>
-      </div>
-      ${cardsHtml}
-    </section>
-  `;
-}
-
-function renderAccountHealthBlock(ps) {
-  const currency = ps.currency || "USD";
-  const totalClass = pnlColorClass(ps.total_pnl_usd);
-  const dailyClass = pnlColorClass(ps.daily_pnl_usd);
-  const ddClass = Number(ps.drawdown_pct || 0) >= 10 ? "bad" : (Number(ps.drawdown_pct || 0) >= 5 ? "warn" : "");
-  const totalStatus = Number(ps.total_pnl_usd) > 0 ? "Cuenta en ganancia" : (Number(ps.total_pnl_usd) < 0 ? "Cuenta en pérdida" : "Sin variación");
-  const haltBadge = ps.trading_halted
-    ? `<span class="badge bad"><span class="dot"></span>Freno diario activado</span>`
-    : `<span class="badge"><span class="dot"></span>Freno diario libre (límite ${Number(ps.max_daily_loss_pct || 6).toFixed(0)}%)</span>`;
-
-  return `
-    <section class="section-card">
-      <div class="section-head">
-        <h2 class="section-title">2. Dinero y salud de la cuenta</h2>
-        ${haltBadge}
-      </div>
-      <p class="section-sub">Capital inicial: <span class="mono">${escapeHtml(formatMoney(ps.initial_capital, currency))}</span> · ${escapeHtml(totalStatus)}</p>
-      <div class="kpi-grid">
-        <div class="kpi-box">
-          <div class="kpi-label">Saldo cerrado (Balance)</div>
-          <div class="kpi-value mono">${escapeHtml(formatMoney(ps.balance, currency))}</div>
-          <div class="kpi-note">Dinero ya consolidado sin contar la operación abierta</div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-label">Capital real actual (Equity)</div>
-          <div class="kpi-value mono">${escapeHtml(formatMoney(ps.equity, currency))}</div>
-          <div class="kpi-note">Flotante ahora: <span class="mono ${pnlColorClass(ps.floating_pnl)}">${escapeHtml(formatMoney(ps.floating_pnl, currency, true))}</span></div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-label">Resultado total desde inicio</div>
-          <div class="kpi-value mono ${totalClass}">${escapeHtml(formatMoney(ps.total_pnl_usd, currency, true))}</div>
-          <div class="kpi-note mono ${totalClass}">${escapeHtml(formatPct(ps.total_pnl_pct, true))}</div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-label">Resultado de hoy</div>
-          <div class="kpi-value mono ${dailyClass}">${escapeHtml(formatMoney(ps.daily_pnl_usd, currency, true))}</div>
-          <div class="kpi-note mono ${dailyClass}">${escapeHtml(formatPct(ps.daily_pnl_pct, true))}</div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-label">Caída desde el punto más alto</div>
-          <div class="kpi-value mono ${ddClass}">${escapeHtml(formatMoney(ps.drawdown_usd ? -Math.abs(ps.drawdown_usd) : 0, currency))}</div>
-          <div class="kpi-note mono ${ddClass}">${escapeHtml(formatPct(ps.drawdown_pct))} bajo el máximo (${escapeHtml(formatMoney(ps.peak_equity, currency))})</div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-label">Protección diaria</div>
-          <div class="kpi-value">${ps.trading_halted ? '<span class="bad">Bloqueado</span>' : '<span class="good">Operando normal</span>'}</div>
-          <div class="kpi-note">${ps.trading_halted && ps.halt_reason ? escapeHtml(ps.halt_reason) : `Se detiene si pierde ${Number(ps.max_daily_loss_pct || 6).toFixed(0)}% en un día`}</div>
-        </div>
-      </div>
-    </section>
-  `;
-}
-
 function renderActivityOutagesBlock(ps) {
   const ageMin = ps.updated_at ? (Date.now() - new Date(ps.updated_at).getTime()) / 60000 : 999;
   const weekendClosed = isForexWeekendClosed();
@@ -1049,7 +935,7 @@ function renderActivityOutagesBlock(ps) {
   return `
     <section class="section-card">
       <div class="section-head">
-        <h2 class="section-title">3. Actividad y caídas del agente</h2>
+        <h2 class="section-title">Actividad del agente</h2>
         ${statusBadge}
       </div>
       <p class="section-sub">Último reporte del agente: <span class="mono">${escapeHtml(formatLocalDate(ps.updated_at))}</span></p>
@@ -1086,80 +972,136 @@ function renderActivityOutagesBlock(ps) {
   `;
 }
 
-function renderClosedTradesBlock(ps) {
-  const currency = ps.currency || "USD";
-  const total = Number(ps.closed_trades_total || 0);
+let lastSignalRows = [];
+let lastPanelState = null;
+
+function signedMoney(val) {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return "sin dato";
+  const n = Number(val);
+  const sign = n > 0 ? "+" : n < 0 ? "−" : "";
+  return `${sign}$${Math.abs(n).toFixed(2)}`;
+}
+
+function fixed2(val) {
+  return val === null || val === undefined || Number.isNaN(Number(val)) ? "sin dato" : `$${Number(val).toFixed(2)}`;
+}
+
+function fixed5(val) {
+  return val === null || val === undefined || Number.isNaN(Number(val)) ? "sin dato" : Number(val).toFixed(5);
+}
+
+function dirPlain(direction) {
+  if (direction === "buy") return "COMPRA (gana si el precio sube)";
+  if (direction === "sell") return "VENTA (gana si el precio baja)";
+  return "tipo no registrado";
+}
+
+function dirShort(direction) {
+  if (direction === "buy") return "Compra";
+  if (direction === "sell") return "Venta";
+  return "Tipo no registrado";
+}
+
+function plainCard(title, inner) {
+  return `<section class="hcard"><h2 class="hcard-title">${escapeHtml(title)}</h2>${inner}</section>`;
+}
+
+function resultCardHtml(ps) {
   const wins = Number(ps.winning_trades || 0);
   const losses = Number(ps.losing_trades || 0);
-  const trades = Array.isArray(ps.recent_closed_trades) ? ps.recent_closed_trades : [];
+  const total = Number(ps.closed_trades_total || 0);
+  const pctTxt = ps.total_pnl_pct != null ? ` (${formatPct(ps.total_pnl_pct, true)} del capital inicial)` : "";
+  const winRate = ps.win_rate_pct != null ? `${Number(ps.win_rate_pct).toFixed(0)}%` : "sin dato";
+  const pocas = total > 0 && total < 10
+    ? `<div class="hint">Todavía son pocas operaciones: el porcentaje de aciertos no dice mucho aún.</div>`
+    : "";
+  return plainCard("¿Cómo va el dinero?", `
+    <div class="big-num ${pnlColorClass(ps.total_pnl_usd)}">${signedMoney(ps.total_pnl_usd)}</div>
+    <div class="hint">Ganancia o pérdida total desde que empezó la cuenta${escapeHtml(pctTxt)}. Incluye la operación abierta.</div>
+    <ul class="kv">
+      <li><span>Resultado de lo ya cerrado</span><b class="${pnlColorClass(ps.total_closed_pnl)}">${signedMoney(ps.total_closed_pnl)}</b></li>
+      <li><span>Hoy</span><b class="${pnlColorClass(ps.daily_pnl_usd)}">${signedMoney(ps.daily_pnl_usd)}</b></li>
+      <li><span>Dinero en la cuenta</span><b>${fixed2(ps.balance)}</b></li>
+      <li><span>Operaciones cerradas</span><b>${total}</b></li>
+      <li><span>Ganadas / perdidas</span><b>${wins} / ${losses}</b></li>
+      <li><span>Aciertos</span><b>${winRate}</b></li>
+    </ul>
+    ${pocas}`);
+}
 
-  const sampleNotice = total > 0 && total < 10
-    ? `<span class="badge warn"><span class="dot"></span>Solo ${total} operaciones (muestra pequeña)</span>`
-    : `<span class="badge muted">${total} cerradas</span>`;
+function openCardHtml(ps) {
+  const positions = Array.isArray(ps.open_positions) ? ps.open_positions : [];
+  if (!positions.length) {
+    return plainCard("Operación abierta", `
+      <div class="big-num muted">Ninguna</div>
+      <div class="hint">Ahora mismo no hay dinero en juego. El agente revisa el mercado cada 15 minutos y solo entra con una señal clara.</div>`);
+  }
+  const p = positions[0];
+  const floating = Number(p.floating_pnl || 0);
+  const progress = p.progress_sl_to_tp_pct != null
+    ? Math.min(100, Math.max(0, Number(p.progress_sl_to_tp_pct))) : null;
+  const bar = progress == null ? "" : `
+    <div class="bar"><div class="bar-fill" style="width:${progress}%"></div></div>
+    <div class="hint">Va al ${progress.toFixed(0)}% del camino entre la pérdida máxima y la meta.</div>`;
+  const extra = positions.length > 1
+    ? `<div class="hint">Hay ${positions.length} operaciones abiertas; aquí se muestra la primera.</div>` : "";
+  return plainCard("Operación abierta", `
+    <div class="big-num ${pnlColorClass(floating)}">${signedMoney(floating)}</div>
+    <div class="hint">${floating >= 0 ? "Ganando ahora" : "Perdiendo ahora"} · ${dirPlain(p.direction)}</div>
+    ${bar}
+    <ul class="kv">
+      <li><span>Tamaño</span><b>${escapeHtml(String(p.lots ?? "sin dato"))} lotes</b></li>
+      <li><span>Precio de entrada</span><b class="mono">${fixed5(p.open_price)}</b></li>
+      <li><span>Precio actual</span><b class="mono">${fixed5(p.current_price)}</b></li>
+      <li><span>Pérdida máxima (stop)</span><b class="mono">${fixed5(p.sl)}</b></li>
+      <li><span>Meta de ganancia</span><b class="mono">${fixed5(p.tp)}</b></li>
+      <li><span>Tiempo abierta</span><b>${escapeHtml(formatDurationMinutes(p.open_duration_minutes))}</b></li>
+    </ul>
+    ${extra}`);
+}
 
-  const tableHtml = trades.length
-    ? `
-      <div class="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Cierre</th>
-              <th>Tipo</th>
-              <th>Lotes</th>
-              <th>Duración</th>
-              <th>Resultado neto</th>
-            </tr>
-          </thead>
-          <tbody class="mono">
-            ${trades.map(t => {
-              const dirLabel = t.direction === "buy" ? "COMPRA" : "VENTA";
-              const pnlCls = pnlColorClass(t.pnl_net);
-              return `
-                <tr>
-                  <td>${escapeHtml(formatLocalDate(t.exit_time || t.entry_time))}</td>
-                  <td>${escapeHtml(dirLabel)}</td>
-                  <td>${t.lots != null ? Number(t.lots).toFixed(2) : "N/D"}</td>
-                  <td>${escapeHtml(formatDurationMinutes(t.duration_minutes))}</td>
-                  <td class="${pnlCls}">${escapeHtml(formatMoney(t.pnl_net, currency, true))}</td>
-                </tr>
-              `;
-            }).join("")}
-          </tbody>
-        </table>
-      </div>
-    `
-    : `<div class="empty-state" style="margin-top:12px;">Todavía no hay operaciones cerradas registradas en el historial local del agente.</div>`;
+function lastTradesCardHtml(ps) {
+  const trades = (Array.isArray(ps.recent_closed_trades) ? ps.recent_closed_trades : [])
+    .slice()
+    .sort((a, b) => String(b.exit_time || b.entry_time || "").localeCompare(String(a.exit_time || a.entry_time || "")))
+    .slice(0, 5);
+  if (!trades.length) {
+    return plainCard("Últimas operaciones", `<div class="hint">Todavía no hay operaciones cerradas.</div>`);
+  }
+  const rows = trades.map(t => {
+    const pnl = t.pnl_net;
+    const label = pnl == null ? "SIN DATO" : pnl > 0 ? "GANÓ" : pnl < 0 ? "PERDIÓ" : "EMPATE";
+    const cls = pnlColorClass(pnl);
+    const lots = t.lots != null ? `${Number(t.lots).toFixed(2)} lotes` : "lotes sin dato";
+    return `
+      <div class="trade-row">
+        <div class="trade-head">
+          <span class="tag ${cls}">${label}</span>
+          <b class="${cls}">${signedMoney(pnl)}</b>
+        </div>
+        <div class="hint">${escapeHtml(dirShort(t.direction))} · ${escapeHtml(lots)} · cerró ${escapeHtml(formatLocalDate(t.exit_time || t.entry_time))} · duró ${escapeHtml(formatDurationMinutes(t.duration_minutes))}</div>
+      </div>`;
+  }).join("");
+  return plainCard("Últimas operaciones", rows);
+}
 
-  return `
-    <section class="section-card">
-      <div class="section-head">
-        <h2 class="section-title">4. Últimas operaciones cerradas</h2>
-        ${sampleNotice}
-      </div>
-      <div class="kpi-grid">
-        <div class="kpi-box">
-          <div class="kpi-label">Operaciones cerradas</div>
-          <div class="kpi-value mono">${total}</div>
-          <div class="kpi-note">${wins} ganadoras · ${losses} perdedoras</div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-label">Porcentaje de aciertos</div>
-          <div class="kpi-value mono">${ps.win_rate_pct != null ? Number(ps.win_rate_pct).toFixed(1) + "%" : "N/D"}</div>
-          <div class="kpi-note">Se evalúa mejor con 10+ operaciones</div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-label">Resultado neto acumulado</div>
-          <div class="kpi-value mono ${pnlColorClass(ps.total_closed_pnl)}">${escapeHtml(formatMoney(ps.total_closed_pnl, currency, true))}</div>
-          <div class="kpi-note">Ya descuenta comisiones y swap</div>
-        </div>
-      </div>
-      ${tableHtml}
-    </section>
-  `;
+function settingsBodyHtml(ps) {
+  const cfg = `
+    <ul class="kv">
+      <li><span>Límite de pérdida diaria</span><b>${ps.max_daily_loss_pct != null ? ps.max_daily_loss_pct + "%" : "sin dato"}</b></li>
+      <li><span>Pausa por pérdida del día</span><b>${ps.trading_halted ? "ACTIVA" : "no"}</b></li>
+      <li><span>Multiplicador del stop</span><b>${ps.atr_multiplier_sl ?? "sin dato"}</b></li>
+      <li><span>Recalibración automática</span><b>${ps.recalibration_enabled ? "sí" : "no"}</b></li>
+    </ul>`;
+  const grafico = lastSignalRows.length
+    ? renderChartCardHtml(lastSignalRows)
+    : `<div class="notice-box">Todavía no hay datos para el gráfico.</div>`;
+  return `${grafico}${renderActivityOutagesBlock(ps)}${plainCard("Configuración en uso", cfg)}`;
 }
 
 function renderAll(signalsRows, panelState, panelErrorMsg) {
-  const container = document.getElementById("content");
+  lastSignalRows = signalsRows || [];
+  lastPanelState = panelState;
   const marketPill = document.getElementById("market-pill");
   if (isForexWeekendClosed()) {
     marketPill.textContent = "Mercado cerrado (fin de semana)";
@@ -1168,33 +1110,34 @@ function renderAll(signalsRows, panelState, panelErrorMsg) {
     marketPill.style.display = "none";
   }
 
-  let html = "";
-  if (signalsRows && signalsRows.length) {
-    html += renderChartCardHtml(signalsRows);
-  } else {
-    html += `<div class="notice-box">Todavía no hay filas de señal disponibles para dibujar el gráfico.</div>`;
+  const container = document.getElementById("content");
+  if (!panelState) {
+    const reason = panelErrorMsg ? ` Detalle: ${escapeHtml(panelErrorMsg)}` : "";
+    container.innerHTML = `<div class="notice-box">Todavía no llegaron datos del agente.${reason}</div>`;
+    return;
   }
 
-  if (panelState) {
-    html += renderOpenPositionsBlock(panelState);
-    html += renderAccountHealthBlock(panelState);
-    html += renderActivityOutagesBlock(panelState);
-    html += renderClosedTradesBlock(panelState);
-  } else {
-    const reason = panelErrorMsg
-      ? `Detalle: ${escapeHtml(panelErrorMsg)}`
-      : "Aún no se recibió el primer envío de estado extendido desde el agente.";
-    html += `
-      <div class="notice-box">
-        <strong>Bloques de cuenta y posiciones en espera:</strong> el gráfico de arriba ya funciona con normalidad, pero todavía no hay datos en la tabla extendida. ${reason}
-      </div>
-    `;
-  }
+  const ageMin = panelState.updated_at ? (Date.now() - new Date(panelState.updated_at).getTime()) / 60000 : 999;
+  const aviso = ageMin > STALE_MINUTES
+    ? `<div class="notice-box">Los datos tienen más de ${STALE_MINUTES} minutos. Revisa que el agente siga encendido.</div>`
+    : "";
+  container.innerHTML = `
+    ${aviso}
+    <div class="tri-grid">
+      ${resultCardHtml(panelState)}
+      ${openCardHtml(panelState)}
+      ${lastTradesCardHtml(panelState)}
+    </div>`;
+}
 
-  container.innerHTML = html;
-  if (signalsRows && signalsRows.length) {
-    renderChart(signalsRows);
-  }
+function openSettings() {
+  document.getElementById("settings-body").innerHTML = settingsBodyHtml(lastPanelState || {});
+  document.getElementById("settings-modal").classList.add("open");
+  if (lastSignalRows.length) renderChart(lastSignalRows);
+}
+
+function closeSettings() {
+  document.getElementById("settings-modal").classList.remove("open");
 }
 
 async function refresh() {
@@ -1254,6 +1197,12 @@ document.getElementById("btn-demo-flat").addEventListener("click", () => {
   document.getElementById("btn-demo-flat").classList.add("active");
   document.getElementById("btn-demo-open").classList.remove("active");
   refresh();
+});
+
+document.getElementById("btn-settings").addEventListener("click", openSettings);
+document.getElementById("btn-settings-close").addEventListener("click", closeSettings);
+document.getElementById("settings-modal").addEventListener("click", (e) => {
+  if (e.target.id === "settings-modal") closeSettings();
 });
 
 refresh();
