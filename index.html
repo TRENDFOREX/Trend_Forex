@@ -436,6 +436,7 @@
     .pos-meta { grid-template-columns: 1fr; }
     header h1 { font-size: 18px; }
   }
+  .chart-top { max-width: 920px; margin: 0 auto 16px; }
   .tri-grid { max-width: 920px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
   .hcard { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 14px; padding: 18px; min-width: 0; overflow: hidden; }
   .hcard-title { font-size: 14px; margin: 0 0 10px; color: var(--text-muted); font-weight: 600; letter-spacing: .02em; }
@@ -1093,10 +1094,7 @@ function settingsBodyHtml(ps) {
       <li><span>Multiplicador del stop</span><b>${ps.atr_multiplier_sl ?? "sin dato"}</b></li>
       <li><span>Recalibración automática</span><b>${ps.recalibration_enabled ? "sí" : "no"}</b></li>
     </ul>`;
-  const grafico = lastSignalRows.length
-    ? renderChartCardHtml(lastSignalRows)
-    : `<div class="notice-box">Todavía no hay datos para el gráfico.</div>`;
-  return `${grafico}${renderActivityOutagesBlock(ps)}${plainCard("Configuración en uso", cfg)}`;
+  return `${renderActivityOutagesBlock(ps)}${plainCard("Configuración en uso", cfg)}`;
 }
 
 function renderAll(signalsRows, panelState, panelErrorMsg) {
@@ -1111,29 +1109,33 @@ function renderAll(signalsRows, panelState, panelErrorMsg) {
   }
 
   const container = document.getElementById("content");
+  const grafico = lastSignalRows.length
+    ? `<div class="chart-top">${renderChartCardHtml(lastSignalRows)}</div>`
+    : `<div class="notice-box">Todavía no hay datos para el gráfico.</div>`;
+
   if (!panelState) {
     const reason = panelErrorMsg ? ` Detalle: ${escapeHtml(panelErrorMsg)}` : "";
-    container.innerHTML = `<div class="notice-box">Todavía no llegaron datos del agente.${reason}</div>`;
-    return;
+    container.innerHTML = `${grafico}<div class="notice-box">Todavía no llegaron datos del agente.${reason}</div>`;
+  } else {
+    const ageMin = panelState.updated_at ? (Date.now() - new Date(panelState.updated_at).getTime()) / 60000 : 999;
+    const aviso = ageMin > STALE_MINUTES
+      ? `<div class="notice-box">Los datos tienen más de ${STALE_MINUTES} minutos. Revisa que el agente siga encendido.</div>`
+      : "";
+    container.innerHTML = `
+      ${grafico}
+      ${aviso}
+      <div class="tri-grid">
+        ${resultCardHtml(panelState)}
+        ${openCardHtml(panelState)}
+        ${lastTradesCardHtml(panelState)}
+      </div>`;
   }
-
-  const ageMin = panelState.updated_at ? (Date.now() - new Date(panelState.updated_at).getTime()) / 60000 : 999;
-  const aviso = ageMin > STALE_MINUTES
-    ? `<div class="notice-box">Los datos tienen más de ${STALE_MINUTES} minutos. Revisa que el agente siga encendido.</div>`
-    : "";
-  container.innerHTML = `
-    ${aviso}
-    <div class="tri-grid">
-      ${resultCardHtml(panelState)}
-      ${openCardHtml(panelState)}
-      ${lastTradesCardHtml(panelState)}
-    </div>`;
+  if (lastSignalRows.length) renderChart(lastSignalRows);
 }
 
 function openSettings() {
   document.getElementById("settings-body").innerHTML = settingsBodyHtml(lastPanelState || {});
   document.getElementById("settings-modal").classList.add("open");
-  if (lastSignalRows.length) renderChart(lastSignalRows);
 }
 
 function closeSettings() {
